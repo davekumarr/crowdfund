@@ -14,21 +14,35 @@ const theme = extendTheme({
 function App() {
   const [account, setaccount] = useState(null);
 
-  window.ethereum.on("accountsChanged", function (accs) {
-    // Time to reload your interface with accs[0]!
-    setaccount(accs[0]);
-  });
-
   useEffect(() => {
-    async function getAccount() {
-      const accounts = await window.ethereum.request({
-        method: "eth_requestAccounts",
+    if (window.ethereum) {
+      // Listen for account changes
+      window.ethereum.on("accountsChanged", (accs) => {
+        if (accs.length > 0) {
+          setaccount(accs[0]);
+        } else {
+          setaccount(null); // No account connected
+        }
       });
 
-      setaccount(accounts[0]);
-    }
+      // Request account on mount
+      async function getAccount() {
+        try {
+          const accounts = await window.ethereum.request({
+            method: "eth_requestAccounts",
+          });
+          if (accounts.length > 0) {
+            setaccount(accounts[0]);
+          }
+        } catch (err) {
+          console.error("Error fetching accounts:", err);
+        }
+      }
 
-    getAccount();
+      getAccount();
+    } else {
+      console.warn("MetaMask not detected. Please install it to use this dApp.");
+    }
   }, []);
 
   return (
